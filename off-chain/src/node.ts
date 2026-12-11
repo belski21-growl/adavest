@@ -9,11 +9,11 @@ import {
   YaciProvider,
 } from "@meshsdk/core";
 
-import { GiftCardContract } from "./contract.js";
+import { VestingContract } from "./contract.js";
 
 // Node-only helpers: reading configuration from the environment and wiring up a
 // provider + wallet. Importing this in a browser bundle would pull in `node:fs`
-// (via dotenv); frontends import the package root ("." → ./contract), which
+// (via dotenv); frontends import the package root ("." -> ./contract), which
 // already carries the bundled blueprint, and build their own BrowserWallet.
 
 const NETWORK_IDS = { preview: 0, preprod: 0, mainnet: 1 } as const;
@@ -21,12 +21,12 @@ export type Network = keyof typeof NETWORK_IDS;
 
 // How this project reaches the chain. The choice is driven entirely by the
 // shared ../.env, which is the cardano-init interface contract's connection
-// seam — this code never names the tool that wrote it:
+// seam - this code never names the tool that wrote it:
 //
-//   • INDEXER_URL set → a local devnet is up (e.g. Yaci DevKit). Use a
+//   * INDEXER_URL set -> a local devnet is up (e.g. Yaci DevKit). Use a
 //     YaciProvider against its Blockfrost-compatible API; no Blockfrost project
 //     id is needed, and the devnet's faucet (YACI_ADMIN_URL) can fund wallets.
-//   • INDEXER_URL absent → talk to a public provider (Blockfrost), which needs
+//   * INDEXER_URL absent -> talk to a public provider (Blockfrost), which needs
 //     BLOCKFROST_PROJECT_ID.
 export type ChainProvider = BlockfrostProvider | YaciProvider;
 
@@ -34,7 +34,7 @@ export type ProviderConfig =
   | { kind: "yaci"; url: string; adminUrl?: string }
   | { kind: "blockfrost"; projectId: string };
 
-export type GiftCardEnv = {
+export type VestingEnv = {
   network: Network;
   networkId: 0 | 1;
   provider: ProviderConfig;
@@ -42,7 +42,7 @@ export type GiftCardEnv = {
 };
 
 export type EnvResult =
-  | { ok: true; env: GiftCardEnv }
+  | { ok: true; env: VestingEnv }
   | { ok: false; missing: string[] };
 
 /**
@@ -117,7 +117,7 @@ export function createProvider(config: ProviderConfig): ChainProvider {
  * the latest block's time and slot.
  */
 export async function resolveNetwork(
-  env: GiftCardEnv,
+  env: VestingEnv,
   provider: ChainProvider,
 ): Promise<NetworkInput> {
   if (env.provider.kind !== "yaci") return env.network;
@@ -150,15 +150,15 @@ export async function resolveNetwork(
 
 /**
  * Wire up a provider (Yaci devnet or Blockfrost, per the environment), a
- * mnemonic-backed MeshWallet, and a GiftCardContract. The contract uses the
+ * mnemonic-backed MeshWallet, and a VestingContract. The contract uses the
  * blueprint bundled at build time. The wallet is initialized and ready to use.
  * Backend convenience; a frontend passes its CIP-30 wallet API and constructs
- * GiftCardContract directly.
+ * VestingContract directly.
  */
-export async function createGiftCardContractFromEnv(options: {
-  env: GiftCardEnv;
+export async function createVestingContractFromEnv(options: {
+  env: VestingEnv;
 }): Promise<{
-  contract: GiftCardContract;
+  contract: VestingContract;
   wallet: MeshWallet;
   provider: ChainProvider;
 }> {
@@ -176,14 +176,16 @@ export async function createGiftCardContractFromEnv(options: {
   });
   await wallet.init();
 
-  const contract = new GiftCardContract({
+  const contract = new VestingContract({
     provider,
     network: await resolveNetwork(env, provider),
+    networkId: env.networkId,
     wallet,
   });
 
   return { contract, wallet, provider };
 }
+
 /**
  * On a local Yaci devnet, fund an address from the built-in faucet so a fresh
  * wallet has something to spend. No-op on Blockfrost (use a pre-funded wallet
