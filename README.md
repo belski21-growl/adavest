@@ -12,6 +12,8 @@ whatever has vested; after a recovery time the locker recovers what is left.
 
 Live frontend (preprod): https://belski21-growl.github.io/adavest/
 
+Pitch deck: [docs/adavest-pitch.pdf](docs/adavest-pitch.pdf)
+
 ## Architecture
 
 ```text
@@ -195,13 +197,19 @@ Verified live on preprod (11 Dec 2026):
   (see Provider note above), which the first browser click-through found.
 - `just build` and `just test` green, including the devnet end-to-end
   round-trip (lock, partial claim, full claim, cancel).
+- Full browser click-through with a CIP-30 wallet (Lace on preprod,
+  11 Dec 2026): Lock, partial Claim, and Cancel all signed in the browser
+  and confirmed on preprod.
+  - Lock: `bb8a61d4ad8fec9b6509d36127c238d9038df39ba14a045ddcb17dd05f76f67e`
+  - Claim (partial): `d7b4cfa0b9afd288c01abbb296ba2f0a01230cd446450c50b00bc7611e1dd030`
+  - Cancel: `fb3d720d311234b031b18d9ffe7076e28f48525299bf8302cf448c51ed6111e5`
 
 Not yet exercised live:
 
-- Signing from the browser wallet (CIP-30) in the frontend. The frontend
-  builds the same transactions as the CLI and the sign path typechecks,
-  but a full Lock, Claim, Cancel click-through with a browser wallet has
-  not been run yet.
+- Listing every lock at the script address through Blockfrost. The deployed
+  frontend has no Blockfrost project ID configured, so it lists the locks
+  tracked in that browser (see Provider note above); the Blockfrost listing
+  path is implemented but has not been run with a live key.
 
 ## Team
 
