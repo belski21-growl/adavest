@@ -10,6 +10,8 @@ bundle of assets (ADA and native tokens) is locked for one beneficiary and
 released linearly between a start time and an end time. The beneficiary claims
 whatever has vested; after a recovery time the locker recovers what is left.
 
+Live frontend (preprod): https://belski21-growl.github.io/adavest/
+
 ## Architecture
 
 ```text
@@ -17,6 +19,7 @@ adavest/
 ├── Justfile                    # Task orchestration
 ├── on-chain/                   # Aiken (vesting validator + tests)
 ├── off-chain/                  # MeshJS (TypeScript: Lock / Claim / Cancel)
+├── frontend/                   # Vite + React (Koios + CIP-30 wallet)
 ├── devnet/                     # Yaci DevKit (local devnet + integration test)
 ├── blueprint/                  # CIP-57 Plutus blueprint (plutus.json)
 ├── spec/                       # Protocol specification (plain Markdown)
@@ -30,6 +33,8 @@ just build    # Build all components (on-chain first, so the blueprint exists)
 just test     # Build the blueprint, then run every component's tests in order
 just clean    # Remove build artifacts
 ```
+
+Frontend: `cd frontend && npm install && npm run dev` (see Frontend below).
 
 ## How vesting works
 
@@ -92,17 +97,12 @@ just test-integration
 
 ## Network
 
-The active network is controlled by a single variable - `CARDANO_NETWORK` in
-[`.env`](.env) - which every component reads at runtime. This project is
-generated for **preview**:
-
-```bash
-CARDANO_NETWORK=preview
-```
-
-To target a different network, edit that one line to `preview`, `preprod`, or
-`mainnet` and re-run your component's `just` task. Preprod and preview use Koios (public, no API key needed).
-Blockfrost is only used if `BLOCKFROST_PROJECT_ID` is set in `.env`.
+The deployment below and the frontend target **preprod**. The frontend
+defaults to preprod and needs no `.env` file. The CLI components read the
+active network from `CARDANO_NETWORK` in [`.env`](.env) (scaffold default
+`preview`); set it to `preprod` to talk to the deployment below. Preprod and
+preview use Koios (public, no API key needed). Blockfrost is only used if
+`BLOCKFROST_PROJECT_ID` is set in `.env`.
 
 ## Deployment (preprod)
 
@@ -117,10 +117,19 @@ Deployed and verified live on the Cardano preprod testnet on 11 Dec 2026.
 
 ### Live demo transactions
 
+First demo (10 minute schedule, 2 tADA locks):
+
 - Lock 1: `3b6543d3c78d4ef06cb83c94d473dfe7cedeee70f97ab90ce4fbd996ed2d145a` (block 5515475)
 - Claim 1: `b615d7a10c739c43b059d17415fe795eb89777dba33131c1e775312d6e3f7f06` (block 5515544)
 - Lock 2: `120ad1b690eb0b8278fe9a06b66cde02af84b077829c943180000583293cf255` (block 5515491)
 - Cancel 2: `aa7b5098653164e28da4e91e6552da0ac9b8f29a7e1877cafef1d2c424e4af37` (block 5515555)
+
+Second demo (short 2 and 4 minute schedules, same flow through the CLI):
+
+- Lock 1: `2687741017f76cb8f3321c21ec9cd96a66c9ecb4f1b1274acde8d505aa868eb2` (block 5515576)
+- Claim 1: `c7ed9c10b52709d922088670b5556b5371258b4a92ed3533457327eb632b9f48` (block 5515590)
+- Lock 2: `507554fcec75093316cc8e97185e5238e3ec8bdc29edec1949361da21ca7fce8` (block 5515590)
+- Cancel 2: `8c8c0c27a882d07ac29f2cc650c921d7a8f65429f5635d5849dc9a233cdc7710` (block 5515608)
 
 Verify any of them at https://preprod.cardanoscan.io/transaction/<hash>.
 
@@ -159,3 +168,28 @@ What it does:
 
 Live deployment: https://belski21-growl.github.io/adavest/ (GitHub Pages;
 the built frontend is published to the `gh-pages` branch).
+
+## Verification status
+
+Verified live on preprod (11 Dec 2026):
+
+- Validator deployed; the script address and policy ID above were
+  cross-checked with cardano-cli, Mesh, and a bech32 decode of the script
+  address.
+- Lock, Claim, and Cancel executed on preprod through the CLI, twice
+  (the 8 transactions listed above; all four lock UTxOs are spent).
+- Frontend deployed and reading live locks from preprod through Koios.
+- `just build` and `just test` green, including the devnet end-to-end
+  round-trip (lock, partial claim, full claim, cancel).
+
+Not yet exercised live:
+
+- Signing from the browser wallet (CIP-30) in the frontend. The frontend
+  builds the same transactions as the CLI and the sign path typechecks,
+  but a full Lock, Claim, Cancel click-through with a browser wallet has
+  not been run yet.
+
+## Team
+
+Belski Labs: Belski Raizo (solo). Built during the Cardano DevX Hackathon
+(10 to 13 Dec 2026) on ContractsLibrary v0.2.0.
