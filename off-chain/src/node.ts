@@ -4,6 +4,7 @@ import { config as loadDotenv } from "dotenv";
 import {
   BlockfrostProvider,
   customNetwork,
+  KoiosProvider,
   MeshWallet,
   NetworkInput,
   YaciProvider,
@@ -28,11 +29,12 @@ export type Network = keyof typeof NETWORK_IDS;
 //     id is needed, and the devnet's faucet (YACI_ADMIN_URL) can fund wallets.
 //   * INDEXER_URL absent -> talk to a public provider (Blockfrost), which needs
 //     BLOCKFROST_PROJECT_ID.
-export type ChainProvider = BlockfrostProvider | YaciProvider;
+export type ChainProvider = BlockfrostProvider | KoiosProvider | YaciProvider;
 
 export type ProviderConfig =
   | { kind: "yaci"; url: string; adminUrl?: string }
-  | { kind: "blockfrost"; projectId: string };
+  | { kind: "blockfrost"; projectId: string }
+  | { kind: "koios"; network: "preview" | "preprod" };
 
 export type VestingEnv = {
   network: Network;
@@ -76,11 +78,17 @@ export function loadEnv(
   if (indexerUrl) {
     const adminUrl = (process.env.YACI_ADMIN_URL ?? "").trim();
     provider = { kind: "yaci", url: indexerUrl, adminUrl: adminUrl || undefined };
+  } else if ((process.env.BLOCKFROST_PROJECT_ID ?? "").trim()) {
+    provider = {
+      kind: "blockfrost",
+      projectId: process.env.BLOCKFROST_PROJECT_ID!.trim(),
+    };
+  } else if (network === "preview" || network === "preprod") {
+    // No Blockfrost key: Koios (public, no key) is the preprod/preview default.
+    provider = { kind: "koios", network };
   } else {
-    const projectId = process.env.BLOCKFROST_PROJECT_ID ?? "";
-    if (!projectId)
-      missing.push("BLOCKFROST_PROJECT_ID (or start a local devnet: INDEXER_URL)");
-    provider = { kind: "blockfrost", projectId };
+    missing.push("BLOCKFROST_PROJECT_ID (or start a local devnet: INDEXER_URL)");
+    provider = { kind: "blockfrost", projectId: "" };
   }
 
   // A signing wallet is needed in both modes.
@@ -100,6 +108,9 @@ export function loadEnv(
 
 /** Construct the chain provider described by the resolved environment. */
 export function createProvider(config: ProviderConfig): ChainProvider {
+  if (config.kind === "koios") {
+    return new KoiosProvider(config.network);
+  }
   if (config.kind === "yaci") {
     // Two-arg form wires up the faucet/topup admin API when available.
     return config.adminUrl

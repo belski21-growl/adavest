@@ -101,6 +101,25 @@ CARDANO_NETWORK=preview
 ```
 
 To target a different network, edit that one line to `preview`, `preprod`, or
-`mainnet` and re-run your component's `just` task. Public networks also
-require a provider API key (e.g. Blockfrost) - set it alongside
-`CARDANO_NETWORK` in `.env`.
+`mainnet` and re-run your component's `just` task. Preprod and preview use Koios (public, no API key needed).
+Blockfrost is only used if `BLOCKFROST_PROJECT_ID` is set in `.env`.
+
+## Deployment (preprod)
+
+Deployed and verified live on the Cardano preprod testnet on 11 Dec 2026.
+
+- Network: preprod (testnet, no real funds)
+- Validator: Plutus V3, compiled code 3772 hex characters
+- Script address: `addr_test1wq3dukum8kmu960hemu584wg5mnxwxf3zsege9nkya4ghvg0mmkaq`
+- Policy ID: `22de5b9b3db7c2e9f7cef943d5c8a6e667193114328c9676276a8bb1`
+- Explorer: https://preprod.cardanoscan.io/address/addr_test1wq3dukum8kmu960hemu584wg5mnxwxf3zsege9nkya4ghvg0mmkaq
+- Demo: `off-chain/scripts/preprod-demo.sh full` (lock, claim, lock, cancel; about 35 minutes)
+
+### Live demo transactions
+
+- Lock 1: `3b6543d3c78d4ef06cb83c94d473dfe7cedeee70f97ab90ce4fbd996ed2d145a` (block 5515475)
+- Claim 1: `b615d7a10c739c43b059d17415fe795eb89777dba33131c1e775312d6e3f7f06` (block 5515544)
+- Lock 2: `120ad1b690eb0b8278fe9a06b66cde02af84b077829c943180000583293cf255` (block 5515491)
+- Cancel 2: `aa7b5098653164e28da4e91e6552da0ac9b8f29a7e1877cafef1d2c424e4af37` (block 5515555)
+
+Verify any of them at https://preprod.cardanoscan.io/transaction/<hash>.

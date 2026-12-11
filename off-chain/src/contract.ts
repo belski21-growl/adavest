@@ -225,8 +225,12 @@ export class VestingContract {
 
   /** Blake2b-224 hash of the vesting script (its payment credential). */
   vestingScriptHash(): string {
+    // resolveScriptHash expects the CBOR-encoded script (same encoding as
+    // vestingScript() above). Passing the raw compiledCode hashes the wrong
+    // preimage (it used to return 67a4d7b1... instead of the ledger hash
+    // 22de5b9b...; verified against cardano-cli policyid + the on-chain lock).
     return resolveScriptHash(
-      this.vestingCompiledCode,
+      applyCborEncoding(this.vestingCompiledCode),
       LANGUAGE_VERSION,
     );
   }

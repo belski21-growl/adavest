@@ -190,6 +190,16 @@ async function spend(
       ? await contract.claim(vestingUtxo, datum)
       : await contract.cancel(vestingUtxo, datum);
   await built.sign();
+  // Preprod validity lag: the ledger validates a claim/cancel against the
+  // slot of its latest block, so a tx submitted right after building (with
+  // invalidBefore equal to the current slot) is rejected as in the future
+  // until the next block lands (about 20 s on preprod; observed 21 s on
+  // 11 Dec 2026). Wait 90 s so invalidBefore is safely in the past, then
+  // submit the SAME tx. Do not rebuild to retry: a rebuild may select other
+  // inputs, and both txs may land. The lock path needs no wait (locks set
+  // no validity interval).
+  console.log("Waiting 90 s before submitting (preprod validity lag) ...");
+  await new Promise((resolve) => setTimeout(resolve, 90_000));
   await built.submit();
   const { txHash } = built;
 

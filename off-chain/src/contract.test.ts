@@ -76,8 +76,13 @@ describe("AdaVest vesting off-chain", () => {
       expect(contract.vestingAddress()).toBe(vestingScriptAddress(0));
       expect(contract.libraryVestingAddress()).toBe(vestingScriptAddress(0));
       expect(contract.vestingAddress().startsWith("addr_test")).toBe(true);
-      // Script hash is a 28-byte blake2b-224 hash -> 56 hex chars.
-      expect(contract.vestingScriptHash()).toMatch(/^[0-9a-f]{56}$/);
+      // Script hash is a 28-byte blake2b-224 hash -> 56 hex chars, and it
+      // must equal the ledger hash (cardano-cli policyid, on-chain lock):
+      // the raw compiledCode hashes to the wrong preimage, so the exact
+      // value is asserted, not just the format.
+      expect(contract.vestingScriptHash()).toBe(
+        "22de5b9b3db7c2e9f7cef943d5c8a6e667193114328c9676276a8bb1",
+      );
     },
   );
 
