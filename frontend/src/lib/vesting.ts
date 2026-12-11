@@ -1,4 +1,4 @@
-import type { KoiosProvider, UTxO } from "@meshsdk/core";
+import type { IFetcher, UTxO } from "@meshsdk/core";
 import {
   vestedQuantity,
   vestedSplit,
@@ -41,7 +41,7 @@ function lovelaceOf(utxo: UTxO): bigint {
 
 /** Fetch all live locks at `scriptAddress`, skipping UTxOs without a vesting datum. */
 export async function fetchLocks(
-  provider: KoiosProvider,
+  provider: Pick<IFetcher, "fetchAddressUTxOs">,
   scriptAddress: string,
   now: number = Date.now(),
 ): Promise<LockView[]> {

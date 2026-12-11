@@ -27,3 +27,16 @@ export const SCRIPT_ADDRESS =
   env.VITE_SCRIPT_ADDRESS ?? DEFAULT_SCRIPT_ADDRESS;
 
 export const POLICY_ID = env.VITE_POLICY_ID ?? DEFAULT_POLICY_ID;
+
+/**
+ * Optional Blockfrost project ID. With it, the frontend lists every lock at
+ * the script address through Blockfrost. Without it, protocol parameters
+ * come from Ogmios and locks are the ones this browser created (the public
+ * Koios REST API sends no CORS header, so browsers cannot read it directly).
+ */
+export const BLOCKFROST_PROJECT_ID = env.VITE_BLOCKFROST_PROJECT_ID ?? "";
+
+/** Ogmios JSON-RPC endpoint (CORS-enabled on the Koios host). */
+export const OGMIOS_URL =
+  env.VITE_OGMIOS_URL ??
+  `https://${NETWORK === "mainnet" ? "api" : NETWORK}.koios.rest/api/v1/ogmios`;

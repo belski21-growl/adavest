@@ -19,7 +19,7 @@ adavest/
 ├── Justfile                    # Task orchestration
 ├── on-chain/                   # Aiken (vesting validator + tests)
 ├── off-chain/                  # MeshJS (TypeScript: Lock / Claim / Cancel)
-├── frontend/                   # Vite + React (Koios + CIP-30 wallet)
+├── frontend/                   # Vite + React (Ogmios + CIP-30 wallet)
 ├── devnet/                     # Yaci DevKit (local devnet + integration test)
 ├── blueprint/                  # CIP-57 Plutus blueprint (plutus.json)
 ├── spec/                       # Protocol specification (plain Markdown)
@@ -136,10 +136,20 @@ Verify any of them at https://preprod.cardanoscan.io/transaction/<hash>.
 ## Frontend
 
 The `frontend/` directory is a Vite + React + TypeScript app that talks to
-preprod over Koios (public, no API key) and connects a CIP-30 wallet
-(Eternl or Lace). It reuses the off-chain library (`adavest-off-chain`) for
-the contract builders and the vesting math, so the lock, claim, and cancel
-transactions it builds are the same ones the CLI builds.
+preprod and connects a CIP-30 wallet (Eternl or Lace). It reuses the
+off-chain library (`adavest-off-chain`) for the contract builders and the
+vesting math, so the lock, claim, and cancel transactions it builds are the
+same ones the CLI builds.
+
+Provider note: the public Koios REST API sends no CORS header on its
+responses, so browsers cannot read it directly (the same calls work from
+Node, which is how the CLI and the smoke test use Koios). The frontend
+therefore reads protocol parameters and cost models from Ogmios JSON-RPC on
+the Koios host (CORS-enabled, no API key), submits through the connected
+wallet, and tracks the locks created in that browser so they can be claimed
+or cancelled from the page. Set `VITE_BLOCKFROST_PROJECT_ID` in
+`frontend/.env` to list every lock at the script address through Blockfrost
+instead.
 
 Run it with one command (no `.env` file needed; it defaults to the verified
 preprod deployment):
@@ -157,9 +167,10 @@ What it does:
 - Connect wallet (CIP-30), with a network check (preprod only).
 - Lock form: amount in tADA, beneficiary address, vesting start, vesting
   end, recovery time. Locking submits right away and needs no wait.
-- Active locks: every live lock at the script address, read through
-  Koios, with the inline datum parsed, the vesting schedule, and the amount
-  claimable now (vested minus already claimed).
+- Active locks: the locks tracked in this browser (or every live lock at
+  the script address when a Blockfrost project ID is configured), with the
+  inline datum parsed, the vesting schedule, and the amount claimable now
+  (vested minus already claimed).
 - Claim and Cancel buttons, enabled only for the right wallet at the right
   time (claim after start for the beneficiary, cancel after recovery time
   for the locker). After signing, a claim or cancel waits 90 seconds before
@@ -178,7 +189,10 @@ Verified live on preprod (11 Dec 2026):
   address.
 - Lock, Claim, and Cancel executed on preprod through the CLI, twice
   (the 8 transactions listed above; all four lock UTxOs are spent).
-- Frontend deployed and reading live locks from preprod through Koios.
+- Frontend deployed on GitHub Pages. Its protocol-parameter and cost-model
+  reads go through Ogmios and match the Koios epoch parameters; the Koios
+  REST read path itself is blocked in browsers by the missing CORS header
+  (see Provider note above), which the first browser click-through found.
 - `just build` and `just test` green, including the devnet end-to-end
   round-trip (lock, partial claim, full claim, cancel).
 

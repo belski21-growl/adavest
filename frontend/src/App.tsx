@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   BrowserWallet,
-  KoiosProvider,
   resolvePaymentKeyHash,
   type BuiltTx,
 } from "@meshsdk/core";
@@ -14,6 +13,11 @@ import {
   POLICY_ID,
   SCRIPT_ADDRESS,
 } from "./lib/config";
+import {
+  BrowserProvider,
+  settleTrackedLock,
+  trackBuiltLock,
+} from "./lib/provider";
 import { fetchLocks, type LockView } from "./lib/vesting";
 
 const EXPLORER = "https://preprod.cardanoscan.io";
@@ -49,10 +53,11 @@ type PendingSpend = {
   kind: "claim" | "cancel";
   built: BuiltTx;
   lockTx: string;
+  lockIndex: number;
 };
 
 export default function App() {
-  const provider = useMemo(() => new KoiosProvider(NETWORK), []);
+  const provider = useMemo(() => new BrowserProvider(), []);
   const [wallet, setWallet] = useState<BrowserWallet | null>(null);
   const [walletName, setWalletName] = useState("");
   const [walletAddress, setWalletAddress] = useState("");
@@ -135,6 +140,11 @@ export default function App() {
       setStatus("Wait over. Submitting the same signed transaction...");
       try {
         await pendingSpend.built.submit();
+        settleTrackedLock(
+          pendingSpend.lockTx,
+          pendingSpend.lockIndex,
+          pendingSpend.built,
+        );
         if (cancelled) return;
         setLastTx(pendingSpend.built.txHash);
         setStatus(
@@ -162,6 +172,7 @@ export default function App() {
     setBusy("connect");
     try {
       const w = await BrowserWallet.enable(walletId);
+      provider.setWallet(w);
       const address = await w.getChangeAddress();
       const networkId = await w.getNetworkId();
       const pkh = resolvePaymentKeyHash(address);
@@ -185,6 +196,7 @@ export default function App() {
   }
 
   function disconnect() {
+    provider.setWallet(null);
     setWallet(null);
     setWalletName("");
     setWalletAddress("");
@@ -227,6 +239,7 @@ export default function App() {
       setStatus("Please sign the lock transaction in your wallet...");
       await built.sign();
       await built.submit();
+      trackBuiltLock(built);
       setLastTx(built.txHash);
       setStatus(`Locked ${ada(lovelace)} tADA.`);
       void refreshLocks();
@@ -253,7 +266,7 @@ export default function App() {
         `Please sign the ${kind} transaction in your wallet. After signing, this page waits 90 seconds before submitting (preprod validity lag).`,
       );
       await built.sign();
-      setPendingSpend({ kind, built, lockTx: lock.txHash });
+      setPendingSpend({ kind, built, lockTx: lock.txHash, lockIndex: lock.outputIndex });
       setWaitLeft(WAIT_SECONDS);
       setStatus(
         `Signed. Waiting ${WAIT_SECONDS} s before submitting the same transaction...`,
@@ -414,7 +427,12 @@ export default function App() {
         </button>
         {locksError && <p className="error">{locksError}</p>}
         {!locksLoading && locks.length === 0 && !locksError && (
-          <p>No live locks at the script address right now.</p>
+          <p>
+            {provider.hasIndexer
+              ? "No live locks at the script address right now."
+              : "No locks tracked in this browser yet. Locks you create here " +
+                "appear here and can be claimed or cancelled from this page."}
+          </p>
         )}
         {locks.map((lock) => {
           const d = lock.datum;
