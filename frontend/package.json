@@ -1,0 +1,31 @@
+{
+  "dependencies": {
+    "@meshsdk/core": "2.0.1",
+    "adavest-off-chain": "file:../off-chain",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "description": "AdaVest frontend: linear token vesting on Cardano preprod (Koios, CIP-30 wallet)",
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "5.2.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vite": "7.3.8",
+    "@contracts-library/meshjs": "0.2.0",
+    "vite-plugin-node-polyfills": "0.28.0"
+  },
+  "name": "adavest-frontend",
+  "private": true,
+  "scripts": {
+    "prepare": "npm --prefix ../off-chain install --no-audit --no-fund && npm --prefix ../off-chain run build",
+    "build": "tsc --noEmit && NODE_OPTIONS=--max-old-space-size=5120 vite build",
+    "dev": "vite",
+    "preview": "vite preview",
+    "smoke": "tsx scripts/smoke-preprod.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "type": "module",
+  "version": "0.0.0"
+}

@@ -123,3 +123,39 @@ Deployed and verified live on the Cardano preprod testnet on 11 Dec 2026.
 - Cancel 2: `aa7b5098653164e28da4e91e6552da0ac9b8f29a7e1877cafef1d2c424e4af37` (block 5515555)
 
 Verify any of them at https://preprod.cardanoscan.io/transaction/<hash>.
+
+## Frontend
+
+The `frontend/` directory is a Vite + React + TypeScript app that talks to
+preprod over Koios (public, no API key) and connects a CIP-30 wallet
+(Eternl or Lace). It reuses the off-chain library (`adavest-off-chain`) for
+the contract builders and the vesting math, so the lock, claim, and cancel
+transactions it builds are the same ones the CLI builds.
+
+Run it with one command (no `.env` file needed; it defaults to the verified
+preprod deployment):
+
+```bash
+cd frontend && npm install && npm run dev
+```
+
+Then open http://localhost:5173/adavest/ in a browser with a CIP-30 wallet
+on preprod. Copy `frontend/.env.example` to `frontend/.env` to override the
+network, script address, or policy ID.
+
+What it does:
+
+- Connect wallet (CIP-30), with a network check (preprod only).
+- Lock form: amount in tADA, beneficiary address, vesting start, vesting
+  end, recovery time. Locking submits right away and needs no wait.
+- Active locks: every live lock at the script address, read through
+  Koios, with the inline datum parsed, the vesting schedule, and the amount
+  claimable now (vested minus already claimed).
+- Claim and Cancel buttons, enabled only for the right wallet at the right
+  time (claim after start for the beneficiary, cancel after recovery time
+  for the locker). After signing, a claim or cancel waits 90 seconds before
+  submitting the same transaction (preprod validity lag; see
+  `off-chain/src/cli.ts`), with a visible countdown.
+
+Live deployment: https://belski21-growl.github.io/adavest/ (GitHub Pages;
+the built frontend is published to the `gh-pages` branch).
